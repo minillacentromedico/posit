@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pósit Minilla</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#fff6a8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pósit">
+<style>
+  :root { --amarillo:#fff6a8; --borde:#e6d65c; --tinta:#2b2b2b; --gris:#7a7350; --rojo:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--amarillo); color:var(--tinta);
+         font:15px/1.35 "Segoe UI", system-ui, sans-serif; min-height:100vh; }
+  header { display:flex; align-items:center; justify-content:space-between;
+           padding:10px 14px 6px; border-bottom:2px dashed var(--borde); }
+  h1 { font-size:17px; margin:0; letter-spacing:.3px; }
+  #estado { font-size:12px; color:var(--gris); }
+  #estado.mal { color:var(--rojo); font-weight:600; }
+  form { display:flex; gap:6px; padding:10px 14px; flex-wrap:wrap; }
+  #texto { flex:1 1 200px; padding:8px; font-size:16px; border:1px solid var(--borde); border-radius:4px;
+           background:#fffdf0; font:inherit; }
+  label.urg { display:flex; align-items:center; gap:4px; font-size:13px; }
+  button { font:inherit; padding:7px 12px; border:1px solid #b8a83a; border-radius:4px;
+           background:#ffe96b; cursor:pointer; }
+  button:hover { background:#ffe24a; }
+  ul { list-style:none; margin:0; padding:0 14px 10px; }
+  li { display:flex; align-items:flex-start; gap:8px; padding:7px 0; border-bottom:1px solid #efe39a; }
+  li input[type=checkbox] { width:18px; height:18px; margin-top:2px; cursor:pointer; flex:none; }
+  li .cuerpo { flex:1; word-break:break-word; }
+  li .meta { font-size:11px; color:var(--gris); }
+  li.urgente .txt { color:var(--rojo); font-weight:600; }
+  li.urgente .txt::before { content:"! "; }
+  li.hecha .txt { text-decoration:line-through; color:var(--gris); font-weight:400; }
+  li .x { border:none; background:none; color:var(--gris); padding:0 4px; font-size:16px; line-height:1; }
+  li .x:hover { color:var(--rojo); background:none; }
+  h2 { font-size:12px; text-transform:uppercase; color:var(--gris); margin:12px 14px 2px; letter-spacing:.5px; }
+  .vacio { padding:10px 14px; color:var(--gris); font-style:italic; }
+  .aviso { font-size:11px; color:var(--gris); padding:4px 14px 12px; }
+  #login { padding:30px 14px; max-width:360px; }
+  #login input { width:100%; padding:8px; margin:6px 0; border:1px solid var(--borde); border-radius:4px;
+                 background:#fffdf0; font:inherit; }
+  #micro.escuchando { background:#e74c3c; border-color:#c0392b; color:#fff; animation:latido 1s infinite; }
+  @keyframes latido { 50% { opacity:.6; } }
+  nav#pestanas { display:flex; gap:0; padding:8px 14px 0; }
+  nav#pestanas button { flex:1; border-radius:4px 4px 0 0; background:#f3e88a; border-bottom:none; font-weight:600; color:var(--gris); }
+  nav#pestanas button.activa { background:#fffdf0; color:var(--tinta); border-color:#b8a83a; }
+  body.gerencia { --amarillo:#d9ecff; --borde:#8fb8e0; --gris:#4f6577; }
+  body.gerencia button { background:#bcdcfa; border-color:#7aa6cf; }
+  body.gerencia nav#pestanas button { background:#c9e2fa; }
+  body.gerencia nav#pestanas button.activa { background:#f2f8ff; }
+  body.gerencia li { border-bottom-color:#b5d3ef; }
+  @media (max-width:600px) { button { min-height:40px; } li input[type=checkbox] { width:24px; height:24px; } body { font-size:16px; } }
+  .oculto { display:none !important; }
+  footer { display:flex; justify-content:space-between; padding:6px 14px 12px; font-size:12px; }
+  footer a { color:var(--gris); cursor:pointer; text-decoration:underline; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pósit · Minilla</h1>
+  <span id="estado">Conectando…</span>
+</header>
+
+<section id="login" class="oculto">
+  <p>Escribe el código de acceso y tu nombre. Se guarda en este ordenador.</p>
+  <input id="pin" type="password" placeholder="Código de acceso" autocomplete="off">
+  <input id="nombre" type="text" placeholder="Tu nombre (opcional)" maxlength="40">
+  <button id="entrar">Entrar</button>
+  <p id="loginError" style="color:var(--rojo)"></p>
+</section>
+
+<main id="app" class="oculto">
+  <nav id="pestanas" class="oculto">
+    <button type="button" data-lista="clinica">Clínica <span></span></button>
+    <button type="button" data-lista="gerencia">Gerencia <span></span></button>
+  </nav>
+  <form id="nueva">
+    <input id="texto" maxlength="300" placeholder="Nueva tarea… (sin datos de pacientes)" autocomplete="off">
+    <button type="button" id="micro" class="oculto" title="Dictar la tarea">🎤</button>
+    <label class="urg"><input type="checkbox" id="urgente"> Urgente</label>
+    <button type="submit">Añadir</button>
+  </form>
+  <ul id="pendientes"></ul>
+  <h2 id="tituloHechas" class="oculto">Hechas (últimos 7 días)</h2>
+  <ul id="hechas"></ul>
+  <p class="aviso">No apuntes nombres, DNI ni datos clínicos de pacientes.</p>
+  <footer>
+    <span id="quien"></span>
+    <a id="salir">Cambiar usuario</a>
+  </footer>
+</main>
+
+<script>
+const URL_API = "https://kkllsndpwcmokiegtcpx.supabase.co/rest/v1/rpc/";
+const CLAVE = "sb_publishable_yOXZBfkb5YPZ2vfXv280DA_PmUZHlzc";
+const CADA_MS = 5000;
+
+const $ = id => document.getElementById(id);
+let pin = localStorage.getItem("posit2_pin") || "";
+let nombre = localStorage.getItem("posit2_nombre") || "";
+let ultimo = "";
+let temporizador = null;
+
+async function rpc(fn, args) {
+  const r = await fetch(URL_API + fn, {
+    method: "POST",
+    headers: { "apikey": CLAVE, "Content-Type": "application/json" },
+    body: JSON.stringify(Object.assign({ p_pin: pin }, args || {}))
+  });
+  if (!r.ok) throw new Error("Error " + r.status);
+  const j = await r.json();
+  if (j.estado === "mal") { const e = new Error("Código incorrecto"); e.codigo = true; throw e; }
+  if (j.estado === "sin_permiso") throw new Error("Sin permiso para esa lista");
+  if (j.estado === "bloqueado") { const e = new Error("Demasiados intentos. Espera 15 minutos."); e.codigo = true; throw e; }
+  return j;
+}
+
+function estado(txt, mal) { $("estado").textContent = txt; $("estado").classList.toggle("mal", !!mal); }
+
+function fecha(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString("es-ES", { day:"2-digit", month:"2-digit" }) + " " +
+         d.toLocaleTimeString("es-ES", { hour:"2-digit", minute:"2-digit" });
+}
+
+function fila(t) {
+  const li = document.createElement("li");
+  if (t.urgente) li.classList.add("urgente");
+  if (t.hecha) li.classList.add("hecha");
+  const cb = document.createElement("input");
+  cb.type = "checkbox"; cb.checked = t.hecha;
+  cb.onchange = () => accion("posit3_marcar", { p_id: t.id, p_hecha: cb.checked, p_quien: nombre });
+  const cuerpo = document.createElement("div"); cuerpo.className = "cuerpo";
+  const txt = document.createElement("div"); txt.className = "txt"; txt.textContent = t.texto;
+  const meta = document.createElement("div"); meta.className = "meta";
+  meta.textContent = (t.autor ? t.autor + " · " : "") + fecha(t.creada) +
+    (t.hecha ? "  ✓ " + (t.hecha_por ? t.hecha_por + " " : "") + fecha(t.hecha_en) : "");
+  cuerpo.append(txt, meta);
+  const x = document.createElement("button"); x.className = "x"; x.title = "Borrar"; x.textContent = "×";
+  x.onclick = () => { x.textContent = "¿?"; x.onclick = () => accion("posit3_borrar", { p_id: t.id }); 
+                      setTimeout(() => { x.textContent = "×"; x.onclick = null; pintarDeNuevo(); }, 3000); };
+  li.append(cb, cuerpo, x);
+  return li;
+}
+
+let rol = "clinica";
+let pestana = localStorage.getItem("posit_pestana") || "clinica";
+document.querySelectorAll("#pestanas button").forEach(b => b.onclick = () => {
+  pestana = b.dataset.lista; localStorage.setItem("posit_pestana", pestana); pintarDeNuevo(); $("texto").focus();
+});
+let datos = [];
+function pintarDeNuevo() { pintar(datos, true); }
+function pintar(lista, forzar) {
+  const firma = JSON.stringify(lista);
+  if (!forzar && firma === ultimo) return;
+  ultimo = firma; datos = lista;
+  if (rol !== "gerencia") pestana = "clinica";
+  $("pestanas").classList.toggle("oculto", rol !== "gerencia");
+  document.body.classList.toggle("gerencia", pestana === "gerencia");
+  document.querySelectorAll("#pestanas button").forEach(b => {
+    b.classList.toggle("activa", b.dataset.lista === pestana);
+    const n = lista.filter(t => !t.hecha && t.lista === b.dataset.lista).length;
+    b.querySelector("span").textContent = n ? "(" + n + ")" : "";
+  });
+  const todas = lista;
+  lista = lista.filter(t => t.lista === pestana);
+  const p = $("pendientes"), h = $("hechas");
+  p.replaceChildren(); h.replaceChildren();
+  const pend = lista.filter(t => !t.hecha), hech = lista.filter(t => t.hecha);
+  if (!pend.length) { const li = document.createElement("li"); li.className = "vacio"; li.textContent = "Nada pendiente."; p.append(li); }
+  pend.forEach(t => p.append(fila(t)));
+  hech.sort((a, b) => b.hecha_en.localeCompare(a.hecha_en)).forEach(t => h.append(fila(t)));
+  $("tituloHechas").classList.toggle("oculto", !hech.length);
+  const totalPend = todas.filter(t => !t.hecha).length;
+  document.title = (totalPend ? "(" + totalPend + ") " : "") + "Pósit Minilla";
+}
+
+async function cargar() {
+  try {
+    const r = await rpc("posit3_listar");
+    const nuevoRol = r.rol || "clinica";
+    const cambio = nuevoRol !== rol; rol = nuevoRol;
+    pintar(r.tareas || [], cambio);
+    estado("Actualizado " + new Date().toLocaleTimeString("es-ES", { hour:"2-digit", minute:"2-digit", second:"2-digit" }));
+    return true;
+  } catch (e) {
+    if (e.codigo) { salir(e.message); return false; }
+    estado("Sin conexión, reintentando…", true);
+    return false;
+  }
+}
+
+async function accion(fn, args) {
+  try { await rpc(fn, args); } catch (e) { estado("No se guardó: " + e.message, true); }
+  cargar();
+}
+
+function arrancar() {
+  $("login").classList.add("oculto"); $("app").classList.remove("oculto");
+  $("quien").textContent = nombre ? "Usuario: " + nombre : "";
+  cargar();
+  clearInterval(temporizador);
+  temporizador = setInterval(() => { if (!document.hidden || Date.now() % 60000 < CADA_MS) cargar(); }, CADA_MS);
+  $("texto").focus();
+}
+
+function salir(msg) {
+  clearInterval(temporizador);
+  localStorage.removeItem("posit2_pin"); pin = "";
+  $("app").classList.add("oculto"); $("login").classList.remove("oculto");
+  $("loginError").textContent = msg || ""; $("nombre").value = nombre;
+  estado("");
+}
+
+$("entrar").onclick = async () => {
+  pin = $("pin").value.trim(); nombre = $("nombre").value.trim();
+  $("loginError").textContent = "";
+  try { await rpc("posit3_listar"); }
+  catch (e) { $("loginError").textContent = e.codigo ? e.message : "Sin conexión"; return; }
+  localStorage.setItem("posit2_pin", pin); localStorage.setItem("posit2_nombre", nombre);
+  arrancar();
+};
+$("pin").addEventListener("keydown", e => { if (e.key === "Enter") $("entrar").click(); });
+$("salir").onclick = () => salir();
+
+$("nueva").onsubmit = async e => {
+  e.preventDefault();
+  const texto = $("texto").value.trim(); if (!texto) return;
+  $("texto").value = "";
+  await accion("posit3_anadir", { p_lista: pestana, p_texto: texto, p_autor: nombre, p_urgente: $("urgente").checked });
+  $("urgente").checked = false;
+};
+// Dictado por voz (Web Speech API de Edge/Chrome). Si no existe, el botón no aparece.
+const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Reconocimiento) {
+  const boton = $("micro");
+  boton.classList.remove("oculto");
+  let rec = null, base = "";
+  boton.onclick = () => {
+    if (rec) { rec.stop(); return; }
+    rec = new Reconocimiento();
+    rec.lang = "es-ES"; rec.interimResults = true; rec.continuous = false;
+    base = $("texto").value.trim();
+    rec.onresult = ev => {
+      let dicho = "";
+      for (const r of ev.results) dicho += r[0].transcript;
+      dicho = dicho.trim();
+      if (dicho) dicho = dicho.charAt(0).toUpperCase() + dicho.slice(1);
+      $("texto").value = (base ? base + " " : "") + dicho;
+    };
+    rec.onerror = ev => {
+      estado(ev.error === "not-allowed" ? "Micrófono no permitido" :
+             ev.error === "no-speech" ? "No se oyó nada" : "Dictado no disponible (" + ev.error + ")", true);
+    };
+    rec.onend = () => { rec = null; boton.classList.remove("escuchando"); $("texto").focus(); };
+    boton.classList.add("escuchando");
+    estado("Escuchando… habla ahora");
+    try { rec.start(); } catch (e) { rec = null; boton.classList.remove("escuchando"); }
+  };
+}
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden && pin) cargar(); });
+
+if (pin) arrancar(); else salir();
+</script>
+</body>
+</html>
