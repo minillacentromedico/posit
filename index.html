@@ -100,6 +100,12 @@
                  background:#fff; font:16px Inter, system-ui, sans-serif; }
   #login .anadir { width:100%; margin-top:8px; height:42px; }
   #loginError { color:var(--rojo); font-size:13px; min-height:1em; margin-top:8px !important; }
+  #repetirBtn[aria-pressed=true] { background:var(--oliva); color:#fff; }
+  #repetir { flex-basis:100%; display:flex; gap:6px; flex-wrap:wrap; align-items:center;
+             padding:6px 0 4px; font-size:13px; color:var(--gris); }
+  #repetir select { font:14px Inter, system-ui, sans-serif; padding:6px 8px; border:1px solid #d9d7bd;
+                    border-radius:8px; background:#fff; color:var(--tinta); }
+  .rep { color:var(--oliva-osc); }
   .oculto { display:none !important; }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
 </style>
@@ -132,13 +138,26 @@
     <button type="button" id="urgenteBtn" class="icono" aria-pressed="false" title="Marcar como urgente" aria-label="Urgente">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v10M12 19v.5"/></svg>
     </button>
+    <button type="button" id="repetirBtn" class="icono" aria-pressed="false" title="Repetir cada semana o cada mes" aria-label="Repetir">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>
+    </button>
     <input type="checkbox" id="urgente" hidden>
     <button type="submit" class="anadir">Añadir</button>
+    <div id="repetir" class="oculto">
+      Se repite
+      <select id="frecuencia"><option value="semanal">cada semana</option><option value="mensual">cada mes</option></select>
+      <select id="dia"></select>
+      a las <select id="hora"></select>
+    </div>
   </form>
   <ul id="pendientes"></ul>
   <details id="bloqueHechas" class="oculto">
     <summary id="tituloHechas">Hechas (últimos 7 días)</summary>
     <ul id="hechas"></ul>
+  </details>
+  <details id="bloqueRep" class="oculto">
+    <summary id="tituloRep">Tareas que se repiten</summary>
+    <ul id="repetidas"></ul>
   </details>
   <p class="aviso">No apuntes nombres, DNI ni datos clínicos de pacientes.</p>
   <footer>
@@ -191,7 +210,7 @@ function fila(t) {
   const cuerpo = document.createElement("div"); cuerpo.className = "cuerpo";
   const txt = document.createElement("div"); txt.className = "txt"; txt.textContent = t.texto;
   const meta = document.createElement("div"); meta.className = "meta";
-  meta.textContent = (t.autor ? t.autor + " · " : "") + fecha(t.creada) +
+  meta.textContent = (t.repetida ? "↻ " : "") + (t.autor ? t.autor + " · " : "") + fecha(t.creada) +
     (t.hecha ? "  ✓ " + (t.hecha_por ? t.hecha_por + " " : "") + fecha(t.hecha_en) : "");
   cuerpo.append(txt, meta);
   const x = document.createElement("button"); x.className = "x"; x.title = "Borrar"; x.textContent = "×";
@@ -202,6 +221,43 @@ function fila(t) {
 }
 
 let rol = "clinica";
+let recurrentes = [];
+const DIAS = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
+function textoFrecuencia(c) {
+  const h = String(c.hora).padStart(2, "0") + ":00";
+  return c.frecuencia === "semanal" ? "Cada " + DIAS[c.dia - 1] + " a las " + h : "Cada mes, día " + c.dia + " a las " + h;
+}
+function pintarRepetidas() {
+  const ul = $("repetidas"); ul.replaceChildren();
+  const mias = recurrentes.filter(c => c.lista === pestana);
+  mias.forEach(c => {
+    const li = document.createElement("li");
+    const cuerpo = document.createElement("div"); cuerpo.className = "cuerpo";
+    const txt = document.createElement("div"); txt.className = "txt"; txt.textContent = c.texto;
+    const meta = document.createElement("div"); meta.className = "meta rep"; meta.textContent = "↻ " + textoFrecuencia(c);
+    cuerpo.append(txt, meta);
+    const x = document.createElement("button"); x.className = "x"; x.title = "Dejar de repetir"; x.textContent = "×";
+    x.onclick = () => { x.textContent = "¿?"; x.onclick = () => accion("posit3_rec_borrar", { p_id: c.id });
+                        setTimeout(() => { x.textContent = "×"; pintarRepetidas(); }, 3000); };
+    li.append(cuerpo, x); ul.append(li);
+  });
+  $("bloqueRep").classList.toggle("oculto", !mias.length);
+  $("tituloRep").textContent = "Tareas que se repiten (" + mias.length + ")";
+}
+function rellenarDias() {
+  const f = $("frecuencia").value, d = $("dia"), prev = d.value;
+  d.replaceChildren();
+  const ops = f === "semanal" ? DIAS.map((n, i) => [i + 1, "el " + n]) : Array.from({length: 31}, (_, i) => [i + 1, "el día " + (i + 1)]);
+  ops.forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; d.append(o); });
+  d.value = f === "semanal" ? (prev && prev <= 7 ? prev : "5") : (prev || "1");
+}
+for (let h = 0; h < 24; h++) { const o = document.createElement("option"); o.value = h; o.textContent = String(h).padStart(2, "0") + ":00"; $("hora").append(o); }
+$("hora").value = "8"; rellenarDias();
+$("frecuencia").onchange = rellenarDias;
+$("repetirBtn").onclick = () => {
+  const on = $("repetirBtn").getAttribute("aria-pressed") !== "true";
+  $("repetirBtn").setAttribute("aria-pressed", String(on)); $("repetir").classList.toggle("oculto", !on);
+};
 let pestana = localStorage.getItem("posit_pestana") || "clinica";
 document.querySelectorAll("#pestanas button").forEach(b => b.onclick = () => {
   pestana = b.dataset.lista; localStorage.setItem("posit_pestana", pestana); pintarDeNuevo(); $("texto").focus();
@@ -221,6 +277,7 @@ function pintar(lista, forzar) {
     b.querySelector("span").textContent = n ? "(" + n + ")" : "";
   });
   const todas = lista;
+  pintarRepetidas();
   lista = lista.filter(t => t.lista === pestana);
   const p = $("pendientes"), h = $("hechas");
   p.replaceChildren(); h.replaceChildren();
@@ -239,7 +296,9 @@ async function cargar() {
     const r = await rpc("posit3_listar");
     const nuevoRol = r.rol || "clinica";
     const cambio = nuevoRol !== rol; rol = nuevoRol;
-    pintar(r.tareas || [], cambio);
+    const recFirma = JSON.stringify(r.recurrentes || []);
+    if (recFirma !== JSON.stringify(recurrentes)) { recurrentes = r.recurrentes || []; pintar(r.tareas || [], true); }
+    else pintar(r.tareas || [], cambio);
     estado("Actualizado " + new Date().toLocaleTimeString("es-ES", { hour:"2-digit", minute:"2-digit", second:"2-digit" }));
     return true;
   } catch (e) {
@@ -286,7 +345,15 @@ $("nueva").onsubmit = async e => {
   e.preventDefault();
   const texto = $("texto").value.trim(); if (!texto) return;
   $("texto").value = "";
-  await accion("posit3_anadir", { p_lista: pestana, p_texto: texto, p_autor: nombre, p_urgente: $("urgente").checked });
+  if ($("repetirBtn").getAttribute("aria-pressed") === "true") {
+    await accion("posit3_rec_anadir", { p_lista: pestana, p_texto: texto, p_autor: nombre, p_urgente: $("urgente").checked,
+      p_frecuencia: $("frecuencia").value, p_dia: +$("dia").value, p_hora: +$("hora").value });
+    $("repetirBtn").setAttribute("aria-pressed", "false"); $("repetir").classList.add("oculto");
+    estado("Guardada. Aparecerá " + textoFrecuencia({ frecuencia: $("frecuencia").value, dia: +$("dia").value, hora: +$("hora").value }).toLowerCase());
+    $("bloqueRep").open = true;
+  } else {
+    await accion("posit3_anadir", { p_lista: pestana, p_texto: texto, p_autor: nombre, p_urgente: $("urgente").checked });
+  }
   $("urgente").checked = false; $("urgenteBtn").setAttribute("aria-pressed", "false");
 };
 $("urgenteBtn").onclick = () => {
