@@ -22,6 +22,7 @@
     --rojo:#b8432f; --blanco:#fffdf3;
   }
   body.gerencia { --papel:#eef0dc; --papel2:#dfe3c2; }
+  body.compras { --papel:#f7ecdc; --papel2:#ecdcc3; }
   * { box-sizing:border-box; min-width:0; }
   html, body { height:100%; }
   body { margin:0; color:var(--tinta); font:15px/1.4 Inter, "Segoe UI", system-ui, sans-serif;
@@ -106,6 +107,20 @@
   #repetir select { font:14px Inter, system-ui, sans-serif; padding:6px 8px; border:1px solid #d9d7bd;
                     border-radius:8px; background:#fff; color:var(--tinta); }
   .rep { color:var(--oliva-osc); }
+  #cantidad { width:84px; flex:none; border:0; border-left:1px solid #e3e0c8; background:transparent;
+              font:16px Inter, system-ui, sans-serif; padding:8px 8px; outline:none; color:var(--tinta); }
+  .cant { display:inline-block; font-weight:600; color:var(--oliva-osc); margin-right:6px; }
+  .com-btn { border:0; background:none; padding:0; margin-left:8px; color:var(--oliva-osc); cursor:pointer;
+             font:500 11.5px Inter, system-ui, sans-serif; display:inline-flex; align-items:center; gap:3px; vertical-align:middle; }
+  .com-btn svg { width:13px; height:13px; }
+  .coments { margin-top:6px; padding:6px 0 2px 10px; border-left:2px solid rgba(142,141,77,.35); }
+  .coment { font-size:13.5px; margin-bottom:5px; }
+  .coment small { display:block; font-size:11px; color:var(--gris); }
+  .com-form { display:flex; gap:5px; margin-top:4px; }
+  .com-form input { flex:1; border:1px solid #d9d7bd; border-radius:8px; padding:6px 9px; background:#fff;
+                    font:14px Inter, system-ui, sans-serif; }
+  .com-form button { border:0; border-radius:8px; background:var(--oliva); color:#fff; padding:0 12px;
+                     font:500 13px Inter, system-ui, sans-serif; cursor:pointer; }
   .oculto { display:none !important; }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
 </style>
@@ -126,12 +141,14 @@
 </section>
 
 <main id="app" class="oculto" style="display:contents">
-  <nav id="pestanas" class="oculto">
+  <nav id="pestanas">
     <button type="button" data-lista="clinica">Clínica <span></span></button>
     <button type="button" data-lista="gerencia">Gerencia <span></span></button>
+    <button type="button" data-lista="compras">Compras <span></span></button>
   </nav>
   <form id="nueva">
     <input id="texto" maxlength="300" placeholder="Nueva tarea…" autocomplete="off" aria-label="Nueva tarea">
+    <input id="cantidad" class="oculto" maxlength="40" placeholder="Cant." autocomplete="off" aria-label="Cantidad">
     <button type="button" id="micro" class="icono oculto" title="Dictar la tarea" aria-label="Dictar la tarea">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
     </button>
@@ -208,11 +225,38 @@ function fila(t) {
   cb.type = "checkbox"; cb.checked = t.hecha;
   cb.onchange = () => accion("posit3_marcar", { p_id: t.id, p_hecha: cb.checked, p_quien: nombre });
   const cuerpo = document.createElement("div"); cuerpo.className = "cuerpo";
-  const txt = document.createElement("div"); txt.className = "txt"; txt.textContent = t.texto;
+  const txt = document.createElement("div"); txt.className = "txt";
+  if (t.cantidad) { const c = document.createElement("span"); c.className = "cant"; c.textContent = t.cantidad; txt.append(c); }
+  txt.append(document.createTextNode(t.texto));
   const meta = document.createElement("div"); meta.className = "meta";
   meta.textContent = (t.repetida ? "↻ " : "") + (t.autor ? t.autor + " · " : "") + fecha(t.creada) +
     (t.hecha ? "  ✓ " + (t.hecha_por ? t.hecha_por + " " : "") + fecha(t.hecha_en) : "");
+  const coms = t.comentarios || [];
+  const cb2 = document.createElement("button"); cb2.type = "button"; cb2.className = "com-btn";
+  cb2.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+  cb2.append(document.createTextNode(coms.length ? String(coms.length) : "Comentar"));
+  cb2.title = "Comentarios";
+  cb2.onclick = () => { if (abiertas.has(t.id)) abiertas.delete(t.id); else abiertas.add(t.id); pintarDeNuevo();
+                        const i = document.querySelector('[data-com="' + t.id + '"]'); if (i) i.focus(); };
+  meta.append(cb2);
   cuerpo.append(txt, meta);
+  if (abiertas.has(t.id)) {
+    const caja = document.createElement("div"); caja.className = "coments";
+    coms.forEach(c => {
+      const d = document.createElement("div"); d.className = "coment"; d.textContent = c.texto;
+      const sm = document.createElement("small"); sm.textContent = (c.autor ? c.autor + " · " : "") + fecha(c.creada);
+      d.append(sm); caja.append(d);
+    });
+    const f = document.createElement("form"); f.className = "com-form";
+    const inp = document.createElement("input"); inp.maxLength = 300; inp.placeholder = "Añadir comentario…"; inp.dataset.com = t.id;
+    inp.value = borradores[t.id] || ""; inp.oninput = () => { borradores[t.id] = inp.value; };
+    const ok = document.createElement("button"); ok.textContent = "Enviar";
+    f.append(inp, ok);
+    f.onsubmit = async e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return;
+      delete borradores[t.id]; inp.value = "";
+      await accion("posit4_comentar", { p_id: t.id, p_texto: v, p_autor: nombre }); };
+    caja.append(f); cuerpo.append(caja);
+  }
   const x = document.createElement("button"); x.className = "x"; x.title = "Borrar"; x.textContent = "×";
   x.onclick = () => { x.textContent = "¿?"; x.onclick = () => accion("posit3_borrar", { p_id: t.id }); 
                       setTimeout(() => { x.textContent = "×"; x.onclick = null; pintarDeNuevo(); }, 3000); };
@@ -221,6 +265,8 @@ function fila(t) {
 }
 
 let rol = "clinica";
+const abiertas = new Set();
+const borradores = {};
 let recurrentes = [];
 const DIAS = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
 function textoFrecuencia(c) {
@@ -267,10 +313,14 @@ function pintarDeNuevo() { pintar(datos, true); }
 function pintar(lista, forzar) {
   const firma = JSON.stringify(lista);
   if (!forzar && firma === ultimo) return;
+  const enfocado = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.com : null;
   ultimo = firma; datos = lista;
-  if (rol !== "gerencia") pestana = "clinica";
-  $("pestanas").classList.toggle("oculto", rol !== "gerencia");
+  if (rol !== "gerencia" && pestana === "gerencia") pestana = "clinica";
+  document.querySelector('#pestanas [data-lista=gerencia]').classList.toggle("oculto", rol !== "gerencia");
   document.body.classList.toggle("gerencia", pestana === "gerencia");
+  document.body.classList.toggle("compras", pestana === "compras");
+  $("cantidad").classList.toggle("oculto", pestana !== "compras");
+  $("texto").placeholder = pestana === "compras" ? "Qué hay que comprar…" : "Nueva tarea…";
   document.querySelectorAll("#pestanas button").forEach(b => {
     b.classList.toggle("activa", b.dataset.lista === pestana);
     const n = lista.filter(t => !t.hecha && t.lista === b.dataset.lista).length;
@@ -287,6 +337,7 @@ function pintar(lista, forzar) {
   hech.sort((a, b) => b.hecha_en.localeCompare(a.hecha_en)).forEach(t => h.append(fila(t)));
   $("bloqueHechas").classList.toggle("oculto", !hech.length);
   $("tituloHechas").textContent = "Hechas (" + hech.length + ", últimos 7 días)";
+  if (enfocado) { const i = document.querySelector('[data-com="' + enfocado + '"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   const totalPend = todas.filter(t => !t.hecha).length;
   document.title = (totalPend ? "(" + totalPend + ") " : "") + "Pósit Minilla";
 }
@@ -352,7 +403,9 @@ $("nueva").onsubmit = async e => {
     estado("Guardada. Aparecerá " + textoFrecuencia({ frecuencia: $("frecuencia").value, dia: +$("dia").value, hora: +$("hora").value }).toLowerCase());
     $("bloqueRep").open = true;
   } else {
-    await accion("posit3_anadir", { p_lista: pestana, p_texto: texto, p_autor: nombre, p_urgente: $("urgente").checked });
+    await accion("posit4_anadir", { p_lista: pestana, p_texto: texto, p_autor: nombre, p_urgente: $("urgente").checked,
+      p_cantidad: pestana === "compras" ? $("cantidad").value : "" });
+    $("cantidad").value = "";
   }
   $("urgente").checked = false; $("urgenteBtn").setAttribute("aria-pressed", "false");
 };
