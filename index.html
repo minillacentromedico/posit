@@ -5,96 +5,148 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pósit Minilla</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#fff6a8">
+<meta name="theme-color" content="#fff4b8">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pósit">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --amarillo:#fff6a8; --borde:#e6d65c; --tinta:#2b2b2b; --gris:#7a7350; --rojo:#c0392b; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--amarillo); color:var(--tinta);
-         font:15px/1.35 "Segoe UI", system-ui, sans-serif; min-height:100vh; }
-  header { display:flex; align-items:center; justify-content:space-between;
-           padding:10px 14px 6px; border-bottom:2px dashed var(--borde); }
-  h1 { font-size:17px; margin:0; letter-spacing:.3px; }
-  #estado { font-size:12px; color:var(--gris); }
-  #estado.mal { color:var(--rojo); font-weight:600; }
-  form { display:flex; gap:6px; padding:10px 14px; flex-wrap:wrap; }
-  #texto { flex:1 1 200px; padding:8px; font-size:16px; border:1px solid var(--borde); border-radius:4px;
-           background:#fffdf0; font:inherit; }
-  label.urg { display:flex; align-items:center; gap:4px; font-size:13px; }
-  button { font:inherit; padding:7px 12px; border:1px solid #b8a83a; border-radius:4px;
-           background:#ffe96b; cursor:pointer; }
-  button:hover { background:#ffe24a; }
-  ul { list-style:none; margin:0; padding:0 14px 10px; }
-  li { display:flex; align-items:flex-start; gap:8px; padding:7px 0; border-bottom:1px solid #efe39a; }
-  li input[type=checkbox] { width:18px; height:18px; margin-top:2px; cursor:pointer; flex:none; }
-  li .cuerpo { flex:1; word-break:break-word; }
-  li .meta { font-size:11px; color:var(--gris); }
-  li.urgente .txt { color:var(--rojo); font-weight:600; }
-  li.urgente .txt::before { content:"! "; }
-  li.hecha .txt { text-decoration:line-through; color:var(--gris); font-weight:400; }
-  li .x { border:none; background:none; color:var(--gris); padding:0 4px; font-size:16px; line-height:1; }
-  li .x:hover { color:var(--rojo); background:none; }
-  h2 { font-size:12px; text-transform:uppercase; color:var(--gris); margin:12px 14px 2px; letter-spacing:.5px; }
-  .vacio { padding:10px 14px; color:var(--gris); font-style:italic; }
-  .aviso { font-size:11px; color:var(--gris); padding:4px 14px 12px; }
-  #login { padding:30px 14px; max-width:360px; }
-  #login input { width:100%; padding:8px; margin:6px 0; border:1px solid var(--borde); border-radius:4px;
-                 background:#fffdf0; font:inherit; }
-  #micro.escuchando { background:#e74c3c; border-color:#c0392b; color:#fff; animation:latido 1s infinite; }
-  @keyframes latido { 50% { opacity:.6; } }
-  nav#pestanas { display:flex; gap:0; padding:8px 14px 0; }
-  nav#pestanas button { flex:1; border-radius:4px 4px 0 0; background:#f3e88a; border-bottom:none; font-weight:600; color:var(--gris); }
-  nav#pestanas button.activa { background:#fffdf0; color:var(--tinta); border-color:#b8a83a; }
-  body.gerencia { --amarillo:#d9ecff; --borde:#8fb8e0; --gris:#4f6577; }
-  body.gerencia button { background:#bcdcfa; border-color:#7aa6cf; }
-  body.gerencia nav#pestanas button { background:#c9e2fa; }
-  body.gerencia nav#pestanas button.activa { background:#f2f8ff; }
-  body.gerencia li { border-bottom-color:#b5d3ef; }
-  @media (max-width:600px) { button { min-height:40px; } li input[type=checkbox] { width:24px; height:24px; } body { font-size:16px; } }
+  :root {
+    --papel:#fff4b8; --papel2:#fbe98f; --linea:rgba(113,115,115,.18);
+    --oliva:#8e8d4d; --oliva-osc:#6f6e38; --gris:#717373; --tinta:#262626;
+    --rojo:#b8432f; --blanco:#fffdf3;
+  }
+  body.gerencia { --papel:#eef0dc; --papel2:#dfe3c2; }
+  * { box-sizing:border-box; min-width:0; }
+  html, body { height:100%; }
+  body { margin:0; color:var(--tinta); font:15px/1.4 Inter, "Segoe UI", system-ui, sans-serif;
+         background:linear-gradient(180deg, var(--papel) 0%, var(--papel2) 100%) fixed;
+         transition:background .3s; }
+  .hoja { min-height:100%; display:flex; flex-direction:column; max-width:640px; margin:0 auto; }
+
+  header { padding:14px 16px 10px; display:flex; flex-direction:column; gap:6px; }
+  header img { width:min(230px, 70%); height:auto; display:block; }
+  .sub { display:flex; justify-content:space-between; align-items:baseline; gap:8px;
+         font-size:12px; color:var(--gris); }
+  .sub b { font-weight:500; color:var(--oliva-osc); letter-spacing:.2px; }
+  #estado.mal { color:var(--rojo); font-weight:500; }
+
+  nav#pestanas { display:flex; margin:4px 16px 0; padding:3px; gap:3px;
+                 background:rgba(142,141,77,.16); border-radius:999px; }
+  nav#pestanas button { flex:1; border:0; border-radius:999px; padding:7px 10px; background:transparent;
+                        font:500 13px Inter, system-ui, sans-serif; color:var(--oliva-osc); cursor:pointer; }
+  nav#pestanas button.activa { background:var(--oliva); color:#fff; box-shadow:0 1px 3px rgba(0,0,0,.18); }
+  nav#pestanas span { opacity:.8; font-weight:400; }
+
+  form#nueva { margin:12px 16px 4px; display:flex; gap:6px; align-items:center;
+               background:var(--blanco); border-radius:12px; padding:5px 5px 5px 12px;
+               box-shadow:0 1px 0 rgba(0,0,0,.04), 0 2px 8px rgba(111,110,56,.14); flex-wrap:wrap; }
+  #texto { flex:1 1 150px; border:0; background:transparent; font:16px Inter, system-ui, sans-serif;
+           padding:8px 0; color:var(--tinta); outline:none; }
+  #texto::placeholder { color:#a3a39a; }
+  .icono { width:38px; height:38px; border-radius:50%; border:0; background:transparent; cursor:pointer;
+           display:grid; place-items:center; color:var(--gris); flex:none; }
+  .icono:hover { background:rgba(142,141,77,.14); }
+  .icono svg { width:20px; height:20px; }
+  #urgenteBtn[aria-pressed=true] { background:var(--rojo); color:#fff; }
+  #micro.escuchando { background:var(--rojo); color:#fff; animation:latido 1s infinite; }
+  @keyframes latido { 50% { opacity:.55; } }
+  .anadir { height:38px; padding:0 16px; border:0; border-radius:9px; background:var(--oliva); color:#fff;
+            font:500 14px Inter, system-ui, sans-serif; cursor:pointer; flex:none; }
+  .anadir:hover { background:var(--oliva-osc); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--oliva-osc); outline-offset:2px; }
+
+  ul { list-style:none; margin:0; padding:0 16px; }
+  li { display:flex; align-items:flex-start; gap:10px; padding:11px 2px; border-bottom:1px solid var(--linea); }
+  li input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:none; margin:1px 0 0;
+         width:20px; height:20px; border:1.5px solid var(--oliva); border-radius:50%; cursor:pointer;
+         background:var(--blanco); display:grid; place-items:center; transition:background .15s; }
+  li input[type=checkbox]::after { content:""; width:5px; height:9px; border:solid #fff; border-width:0 2px 2px 0;
+         transform:rotate(45deg) translate(-1px,-1px); opacity:0; }
+  li input[type=checkbox]:checked { background:var(--oliva); }
+  li input[type=checkbox]:checked::after { opacity:1; }
+  li .cuerpo { flex:1; overflow-wrap:anywhere; }
+  li .txt { font-size:15px; }
+  li .meta { font-size:11.5px; color:var(--gris); margin-top:2px; }
+  li.urgente .txt::before { content:"Urgente"; display:inline-block; font-size:10.5px; font-weight:600;
+         color:#fff; background:var(--rojo); border-radius:4px; padding:1px 6px; margin-right:6px;
+         vertical-align:1px; letter-spacing:.2px; }
+  li.hecha .txt { text-decoration:line-through; color:var(--gris); }
+  li.hecha .txt::before { display:none; }
+  li .x { border:0; background:none; color:var(--gris); font-size:18px; line-height:1; padding:0 4px;
+          cursor:pointer; opacity:.35; flex:none; }
+  li:hover .x, li .x:focus-visible { opacity:1; }
+  li .x:hover { color:var(--rojo); }
+  li.vacio { color:var(--gris); font-style:italic; justify-content:center; border:0; padding:22px 0; }
+  details { margin:10px 16px 0; }
+  summary { font-size:12px; color:var(--gris); cursor:pointer; padding:6px 2px; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  summary::before { content:"▸ "; } details[open] summary::before { content:"▾ "; }
+  details ul { padding:0; }
+
+  .aviso { font-size:11.5px; color:var(--gris); margin:auto 16px 0; padding-top:16px; }
+  footer { display:flex; justify-content:space-between; padding:6px 16px 14px; font-size:12px; color:var(--gris); }
+  footer a { color:var(--oliva-osc); cursor:pointer; text-decoration:underline; }
+
+  #login { margin:20px 16px; padding:20px; background:var(--blanco); border-radius:14px;
+           box-shadow:0 2px 10px rgba(111,110,56,.15); max-width:380px; }
+  #login p { margin:0 0 10px; color:var(--gris); font-size:14px; }
+  #login input { width:100%; padding:11px 12px; margin:5px 0; border:1px solid #d9d7bd; border-radius:9px;
+                 background:#fff; font:16px Inter, system-ui, sans-serif; }
+  #login .anadir { width:100%; margin-top:8px; height:42px; }
+  #loginError { color:var(--rojo); font-size:13px; min-height:1em; margin-top:8px !important; }
   .oculto { display:none !important; }
-  footer { display:flex; justify-content:space-between; padding:6px 14px 12px; font-size:12px; }
-  footer a { color:var(--gris); cursor:pointer; text-decoration:underline; }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
 </style>
 </head>
 <body>
+<div class="hoja">
 <header>
-  <h1>Pósit · Minilla</h1>
-  <span id="estado">Conectando…</span>
+  <img src="logo.png" alt="Minilla Centro Médico" width="230" height="39">
+  <div class="sub"><b>Tareas pendientes</b><span id="estado">Conectando…</span></div>
 </header>
 
 <section id="login" class="oculto">
-  <p>Escribe el código de acceso y tu nombre. Se guarda en este ordenador.</p>
-  <input id="pin" type="password" placeholder="Código de acceso" autocomplete="off">
+  <p>Escribe el código de acceso y tu nombre. Se guarda en este dispositivo.</p>
+  <input id="pin" type="password" inputmode="numeric" placeholder="Código de acceso" autocomplete="off">
   <input id="nombre" type="text" placeholder="Tu nombre (opcional)" maxlength="40">
-  <button id="entrar">Entrar</button>
-  <p id="loginError" style="color:var(--rojo)"></p>
+  <button id="entrar" class="anadir">Entrar</button>
+  <p id="loginError"></p>
 </section>
 
-<main id="app" class="oculto">
+<main id="app" class="oculto" style="display:contents">
   <nav id="pestanas" class="oculto">
     <button type="button" data-lista="clinica">Clínica <span></span></button>
     <button type="button" data-lista="gerencia">Gerencia <span></span></button>
   </nav>
   <form id="nueva">
-    <input id="texto" maxlength="300" placeholder="Nueva tarea… (sin datos de pacientes)" autocomplete="off">
-    <button type="button" id="micro" class="oculto" title="Dictar la tarea">🎤</button>
-    <label class="urg"><input type="checkbox" id="urgente"> Urgente</label>
-    <button type="submit">Añadir</button>
+    <input id="texto" maxlength="300" placeholder="Nueva tarea…" autocomplete="off" aria-label="Nueva tarea">
+    <button type="button" id="micro" class="icono oculto" title="Dictar la tarea" aria-label="Dictar la tarea">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <button type="button" id="urgenteBtn" class="icono" aria-pressed="false" title="Marcar como urgente" aria-label="Urgente">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v10M12 19v.5"/></svg>
+    </button>
+    <input type="checkbox" id="urgente" hidden>
+    <button type="submit" class="anadir">Añadir</button>
   </form>
   <ul id="pendientes"></ul>
-  <h2 id="tituloHechas" class="oculto">Hechas (últimos 7 días)</h2>
-  <ul id="hechas"></ul>
+  <details id="bloqueHechas" class="oculto">
+    <summary id="tituloHechas">Hechas (últimos 7 días)</summary>
+    <ul id="hechas"></ul>
+  </details>
   <p class="aviso">No apuntes nombres, DNI ni datos clínicos de pacientes.</p>
   <footer>
     <span id="quien"></span>
     <a id="salir">Cambiar usuario</a>
   </footer>
 </main>
+</div>
 
 <script>
 const URL_API = "https://kkllsndpwcmokiegtcpx.supabase.co/rest/v1/rpc/";
@@ -176,7 +228,8 @@ function pintar(lista, forzar) {
   if (!pend.length) { const li = document.createElement("li"); li.className = "vacio"; li.textContent = "Nada pendiente."; p.append(li); }
   pend.forEach(t => p.append(fila(t)));
   hech.sort((a, b) => b.hecha_en.localeCompare(a.hecha_en)).forEach(t => h.append(fila(t)));
-  $("tituloHechas").classList.toggle("oculto", !hech.length);
+  $("bloqueHechas").classList.toggle("oculto", !hech.length);
+  $("tituloHechas").textContent = "Hechas (" + hech.length + ", últimos 7 días)";
   const totalPend = todas.filter(t => !t.hecha).length;
   document.title = (totalPend ? "(" + totalPend + ") " : "") + "Pósit Minilla";
 }
@@ -234,7 +287,11 @@ $("nueva").onsubmit = async e => {
   const texto = $("texto").value.trim(); if (!texto) return;
   $("texto").value = "";
   await accion("posit3_anadir", { p_lista: pestana, p_texto: texto, p_autor: nombre, p_urgente: $("urgente").checked });
-  $("urgente").checked = false;
+  $("urgente").checked = false; $("urgenteBtn").setAttribute("aria-pressed", "false");
+};
+$("urgenteBtn").onclick = () => {
+  const on = !$("urgente").checked; $("urgente").checked = on;
+  $("urgenteBtn").setAttribute("aria-pressed", String(on)); $("texto").focus();
 };
 // Dictado por voz (Web Speech API de Edge/Chrome). Si no existe, el botón no aparece.
 const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
