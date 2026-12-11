@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#fff4b8">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icono-192.png">
+<link rel="icon" id="favicon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -340,6 +340,7 @@ function pintar(lista, forzar) {
   if (enfocado) { const i = document.querySelector('[data-com="' + enfocado + '"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   const totalPend = todas.filter(t => !t.hecha).length;
   document.title = (totalPend ? "(" + totalPend + ") " : "") + "Pósit Minilla";
+  ponerContador(totalPend);
 }
 
 async function cargar() {
@@ -442,8 +443,31 @@ if (Reconocimiento) {
   };
 }
 
+// Contador tipo WhatsApp: globo rojo en el icono (barra de tareas, pestaña y app instalada).
+const iconoBase = new Image(); iconoBase.src = "icono-192.png";
+let ultimoContador = -1;
+function ponerContador(n) {
+  if (n === ultimoContador) return; ultimoContador = n;
+  try { if (navigator.setAppBadge) { n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (e) {}
+  const dibujar = () => {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const x = c.getContext("2d");
+    x.drawImage(iconoBase, 0, 0, 64, 64);
+    if (n) {
+      const t = n > 99 ? "99+" : String(n);
+      const r = 17, cx = 64 - r, cy = r;
+      x.fillStyle = "#e5322d"; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+      x.lineWidth = 3; x.strokeStyle = "#fff"; x.stroke();
+      x.fillStyle = "#fff"; x.font = "bold " + (t.length > 2 ? 15 : t.length > 1 ? 19 : 23) + "px Inter, Arial, sans-serif";
+      x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + 1);
+    }
+    try { $("favicon").href = c.toDataURL("image/png"); } catch (e) {}
+  };
+  if (iconoBase.complete && iconoBase.naturalWidth) dibujar(); else iconoBase.onload = dibujar;
+}
+
 // Autoactualización: si se publica una versión nueva, la página se recarga sola.
-const VERSION = "202612102346";
+const VERSION = "202612111318";
 async function comprobarVersion() {
   try {
     const r = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
